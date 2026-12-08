@@ -152,6 +152,8 @@ fn roster_path(app: &AppHandle) -> Result<PathBuf, String> {
 
 fn emit_changed(app: &AppHandle, list: &[FrpcInstance]) {
     let _ = app.emit(EVENT_CHANGED, list);
+    // 实例增删改或启停后同步托盘原生菜单，保证菜单项反映最新状态。
+    crate::tray::refresh_menu(app);
 }
 
 fn persist(app: &AppHandle, inner: &Inner) -> Result<(), String> {
@@ -294,7 +296,7 @@ impl ProcessManager {
         Ok(())
     }
 
-    fn list(&self) -> Result<Vec<FrpcInstance>, String> {
+    pub fn list(&self) -> Result<Vec<FrpcInstance>, String> {
         Ok(self.lock()?.snapshots())
     }
 
@@ -375,7 +377,7 @@ impl ProcessManager {
         Ok(())
     }
 
-    fn start(&self, app: &AppHandle, id: &str) -> Result<FrpcInstance, String> {
+    pub fn start(&self, app: &AppHandle, id: &str) -> Result<FrpcInstance, String> {
         let config_name = {
             let inner = self.lock()?;
             let inst = inner
@@ -480,7 +482,7 @@ impl ProcessManager {
         }
     }
 
-    fn stop(&self, app: &AppHandle, id: &str) -> Result<FrpcInstance, String> {
+    pub fn stop(&self, app: &AppHandle, id: &str) -> Result<FrpcInstance, String> {
         let before_running = {
             let inner = self.lock()?;
             let inst = inner
@@ -496,12 +498,12 @@ impl ProcessManager {
         Ok(snap)
     }
 
-    fn restart(&self, app: &AppHandle, id: &str) -> Result<FrpcInstance, String> {
+    pub fn restart(&self, app: &AppHandle, id: &str) -> Result<FrpcInstance, String> {
         self.stop(app, id)?;
         self.start(app, id)
     }
 
-    fn stop_all(&self, app: &AppHandle) -> Result<Vec<FrpcInstance>, String> {
+    pub fn stop_all(&self, app: &AppHandle) -> Result<Vec<FrpcInstance>, String> {
         let ids: Vec<String> = {
             let inner = self.lock()?;
             inner
