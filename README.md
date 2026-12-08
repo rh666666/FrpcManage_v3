@@ -71,13 +71,13 @@ pnpm build          # tsc + vite build
 pnpm tauri build    # 打 Windows 安装包 / 可执行文件
 ```
 
-没有独立的 lint / 测试脚本。Rust 由 Tauri CLI 编译，不要改 `src-tauri` 里 lib crate 名称 `frpcmanager_v3_lib`。Rust 侧只有托盘菜单摆位的纯几何单测，在 `src-tauri` 下 `cargo test` 运行。
+没有独立的 lint / 测试脚本。Rust 由 Tauri CLI 编译，不要改 `src-tauri` 里 lib crate 名称 `frpcmanager_v3_lib`。Rust 侧 `parse_instance_menu_id` 单测，在 `src-tauri` 下 `cargo test` 运行；`cargo check` 由 Windows/CI 验证。
 
 ### 结构
 
 ```
 src/                 Preact + TypeScript + SCSS
-  components/        布局、运行页、配置页、托盘菜单、UI 组件
+  components/        布局、运行页、配置页、UI 组件
   lib/               Tauri invoke、主题、TOML / 代理字段、ANSI
 src-tauri/src/       Rust：config / process / settings / tray
 ```
