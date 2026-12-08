@@ -1,6 +1,6 @@
 # AGENTS.md
 
-Tauri 2 desktop app **FrpcManager V3** (`3.0.2-dev.1`): keeps multiple frpc TOML configs and manages the lifecycle of their client processes. Frontend Preact + TypeScript + Vite + SCSS (`src/`), backend Rust (`src-tauri/src/`), Windows host. Implemented end to end: config CRUD + visual editor, batch config import (files or a DFS-scanned directory), per-instance start/stop/restart with live ANSI logs, tray icon with a self-drawn menu, settings + themes.
+Tauri 2 desktop app **FrpcManager V3** (`3.0.2-dev.1`): keeps multiple frpc TOML configs and manages the lifecycle of their client processes. Frontend Preact + TypeScript + Vite + SCSS (`src/`), backend Rust (`src-tauri/src/`), Windows host. Implemented end to end: config CRUD + visual editor, batch config import (files or a DFS-scanned directory), per-instance start/stop/restart with live ANSI logs, system tray icon with a native menu, settings + themes.
 
 ## Never
 - **pnpm only.** `beforeDevCommand`/`beforeBuildCommand` in `src-tauri/tauri.conf.json` hardcode it; no npm/yarn.
@@ -13,14 +13,14 @@ Tauri 2 desktop app **FrpcManager V3** (`3.0.2-dev.1`): keeps multiple frpc TOML
 ## Commands
 - `pnpm tauri dev` — the app; frontend port `1420` is fixed with `strictPort`, so it must be free. `pnpm dev` — frontend only, but window controls and IPC need a real Tauri session.
 - `pnpm build` — `tsc && vite build`; `tsc` is strict and is the only typecheck (unused locals/params fail it). `pnpm tauri build` — release bundle.
-- Rust is compiled by the Tauri CLI; no cargo script is wired into the web workflow. No lint and no web tests — Rust tests are `cargo test` (tray menu placement geometry in `src-tauri/src/tray.rs`, import scan/naming rules in `src-tauri/src/import.rs`).
+- Rust is compiled by the Tauri CLI; no cargo script is wired into the web workflow. No lint and no web tests — Rust tests are `cargo test` (`parse_instance_menu_id` unit test in `src-tauri/src/tray.rs`, import scan/naming rules in `src-tauri/src/import.rs`). `cargo check` is validated by Windows/CI.
 
 ## Architecture
-- `src/components/` splits into `layout` (shell, sidebar, window controls), `run` (instance tabs, log window), `config` (list, editor, field sections), `tray` (the menu), `ui` (primitives). `src/lib/` holds the invoke wrappers (`tauri.ts`), TOML read/write (`toml.ts`), the proxy/visitor field schema (`proxySchema.ts`), ANSI parsing, and theme helpers.
-- Styles are SCSS split by concern; `src/styles/index.scss` is the entry and the authoritative partial list — `@use "variables"` for tokens, import `index.scss` from each window root (`App.tsx`, `TrayMenu.tsx`).
+- `src/components/` splits into `layout` (shell, sidebar, window controls), `run` (instance tabs, log window), `config` (list, editor, field sections), `ui` (primitives). `src/lib/` holds the invoke wrappers (`tauri.ts`), TOML read/write (`toml.ts`), the proxy/visitor field schema (`proxySchema.ts`), ANSI parsing, and theme helpers.
+- Styles are SCSS split by concern; `src/styles/index.scss` is the entry and the authoritative partial list — `@use "variables"` for tokens, import `index.scss` from the single window root (`App.tsx`).
 - UI primitives live in `src/components/ui/` (Button, Switch, StatusDot, Icon, Modal, PromptDialog, ConfirmDialog, SettingsDialog — see `index.ts`) and are imported via the `@components/ui` alias, declared in both `vite.config.ts` and `tsconfig.json`. Prefer them to ad-hoc JSX. Page-level dialogs live next to their page (`config/ConfigImportDialog.tsx`).
-- One frontend bundle serves two windows: `main` and the tray menu, which loads `index.html#tray` and is routed in `src/main.tsx`. Both names must stay in `capabilities/default.json` → `windows`.
-- Rust: `config.rs` (TOML CRUD under `configs/`), `import.rs` (batch import: DFS directory scan, TOML/name validation, same-name skip), `process.rs` (`ProcessManager`: roster, child processes spawned with `CREATE_NO_WINDOW`, 2000-line log ring, emits `instance-changed` / `instance-log`), `settings.rs` (`settings.json`, `ThemeId`, `CloseBehavior`), `tray.rs` (tray icon, menu anchoring, emits `tray-menu-open`). Backend→frontend is Tauri events consumed with `listen()`.
+- One frontend bundle serves one window: `main`, routed in `src/main.tsx`. It must stay in `capabilities/default.json` → `windows`.
+- Rust: `config.rs` (TOML CRUD under `configs/`), `import.rs` (batch import: DFS directory scan, TOML/name validation, same-name skip), `process.rs` (`ProcessManager`: roster, child processes spawned with `CREATE_NO_WINDOW`, 2000-line log ring, emits `instance-changed` / `instance-log`), `settings.rs` (`settings.json`, `ThemeId`, `CloseBehavior`), `tray.rs` (Tauri native tray icon + menu, `build_menu`/`refresh_menu`, `parse_instance_menu_id` menu-event dispatch). Backend→frontend is Tauri events consumed with `listen()`.
 - All state is in the app data dir: `configs/*.toml`, `settings.json`, `instances.json`. The instance roster survives a restart; the processes do not.
 - Rust lib crate is `frpcmanager_v3_lib` (unique name required on Windows) and `main.rs` calls `run()` — don't rename. `vite.config.ts` ignores `src-tauri/**` in watch — keep it that way.
 
@@ -33,7 +33,7 @@ Tauri 2 desktop app **FrpcManager V3** (`3.0.2-dev.1`): keeps multiple frpc TOML
 
 **Config editor.** Server common fields render with no collapsible header (`FieldSection` without `title`); advanced groups collapse by default, their header being type + chevron on a transparent background. Proxies and visitors are flat lists whose inspector renders **below that group** — not an in-row accordion, not a per-field modal. The type picker is a flat list with native `title` hints, not CSS `::after` tooltips. Saving is document-level: `Ctrl+S` and the footer, secondary (刷新) then primary (保存), right-aligned.
 
-**Controls.** Buttons are 28px: primary solid muted accent, ghost transparent, danger outline that strengthens on hover. Unwired actions stay `disabled` with a `title` reason — never a clickable no-op. Modals keep the hairline border + short shadow, dismiss on Esc and overlay click, and right-align a cancel-first footer. The tray menu reuses one action list for mouse and keyboard, so its render order and keyboard indices must stay in sync; its panel shadow drives `INSET` in `TrayMenu.tsx`, which must stay ≥ the shadow blur + offset in `_tray-menu.scss` because Rust places the window from it.
+**Controls.** Buttons are 28px: primary solid muted accent, ghost transparent, danger outline that strengthens on hover. Unwired actions stay `disabled` with a `title` reason — never a clickable no-op. Modals keep the hairline border + short shadow, dismiss on Esc and overlay click, and right-align a cancel-first footer. The tray menu is the Tauri native menu built in `tray.rs` (`TrayIconBuilder` + `MenuBuilder`); its item ids (`tray:instance:*`, `tray:stop-all`, `tray:open-main`, `tray:quit`) are dispatched through `parse_instance_menu_id`.
 
 **Keyboard.** `Ctrl+1` / `Ctrl+2` switch views, ignored while focus is in input/textarea/select/contenteditable; `Ctrl+S` saves the open config. Shortcuts are documented in `title`; do not add a Kbd primitive.
 
