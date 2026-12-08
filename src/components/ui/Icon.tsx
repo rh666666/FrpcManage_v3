@@ -23,6 +23,7 @@ interface IconProps {
   name: IconName;
   size?: number;
   className?: string;
+  strokeWidth?: number;
 }
 
 const PATHS: Record<IconName, string> = {
@@ -36,10 +37,12 @@ const PATHS: Record<IconName, string> = {
   file: "M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z M14 2v4a2 2 0 0 0 2 2h4",
   settings:
     "M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z",
-  close: "M18 6 6 18M6 6l12 12",
-  minimize: "M5 12h14",
-  maximize: "M5 5h14v14H5z",
-  restore: "M8 8h10v10H8z M6 6h10v10",
+  close: "M6 6l12 12M18 6 6 18",
+  minimize: "M4 12h16",
+  maximize:
+    "M7 5h10a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2Z",
+  restore:
+    "M8 8h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2Z M6 16V6.5A1.5 1.5 0 0 1 7.5 5H16",
   play: "M7 5v14l11-7Z",
   "rotate-cw": "M19 12a7 7 0 1 1-7-7c1.96 0 3.84.77 5.24 2.12L19 10 M19 5.5v3.5h-3.5",
   square: "M5 5h14v14H5z",
@@ -48,7 +51,7 @@ const PATHS: Record<IconName, string> = {
   "app-window": "M3 5h18v14H3z M3 9h18",
 };
 
-export default function Icon({ name, size = 14, className }: IconProps) {
+export default function Icon({ name, size = 14, className, strokeWidth = 2 }: IconProps) {
   return (
     <svg
       className={className}
@@ -57,7 +60,7 @@ export default function Icon({ name, size = 14, className }: IconProps) {
       viewBox="0 0 24 24"
       fill="none"
       stroke="currentColor"
-      strokeWidth={2}
+      strokeWidth={strokeWidth}
       strokeLinecap="round"
       strokeLinejoin="round"
       aria-hidden="true"

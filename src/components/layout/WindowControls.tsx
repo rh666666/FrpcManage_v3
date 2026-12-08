@@ -42,7 +42,7 @@ export default function WindowControls({ closeBehavior }: WindowControlsProps) {
         title="最小化"
         onClick={() => void win.minimize()}
       >
-        <Icon name="minimize" size={10} />
+        <Icon name="minimize" size={10} strokeWidth={1.5} />
       </button>
       <button
         type="button"
@@ -50,7 +50,7 @@ export default function WindowControls({ closeBehavior }: WindowControlsProps) {
         title={maximized ? "还原" : "最大化"}
         onClick={() => void win.toggleMaximize()}
       >
-        <Icon name={maximized ? "restore" : "maximize"} size={10} />
+        <Icon name={maximized ? "restore" : "maximize"} size={10} strokeWidth={1.5} />
       </button>
       <button
         type="button"
@@ -58,7 +58,7 @@ export default function WindowControls({ closeBehavior }: WindowControlsProps) {
         title={closeBehavior === "tray" ? "最小化到托盘" : "关闭"}
         onClick={() => void win.close()}
       >
-        <Icon name="close" size={10} />
+        <Icon name="close" size={10} strokeWidth={1.5} />
       </button>
     </div>
   );
