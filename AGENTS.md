@@ -1,6 +1,6 @@
 # AGENTS.md
 
-Tauri 2 desktop app **FrpcManager V3** (`3.0.2-dev.1`): keeps multiple frpc TOML configs and manages the lifecycle of their client processes. Frontend Preact + TypeScript + Vite + SCSS (`src/`), backend Rust (`src-tauri/src/`), Windows host. Implemented end to end: config CRUD + visual editor, batch config import (files or a DFS-scanned directory), per-instance start/stop/restart with live ANSI logs, tray icon with a self-drawn menu, settings + themes.
+Tauri 2 desktop app **FrpcManager V3** (`3.1.0`): keeps multiple frpc TOML configs and manages the lifecycle of their client processes. Frontend Preact + TypeScript + Vite + SCSS (`src/`), backend Rust (`src-tauri/src/`), Windows host. Implemented end to end: config CRUD + visual editor, batch config import (files or a DFS-scanned directory), per-instance start/stop/restart with live ANSI logs, tray icon with a self-drawn menu, settings + themes.
 
 ## Never
 - **pnpm only.** `beforeDevCommand`/`beforeBuildCommand` in `src-tauri/tauri.conf.json` hardcode it; no npm/yarn.

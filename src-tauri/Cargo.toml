@@ -1,6 +1,6 @@
 [package]
 name = "frpcmanager_v3"
-version = "3.0.2-dev.1"
+version = "3.1.0"
 description = "A Tool for managing frp client"
 authors = ["adoleiiiiii"]
 edition = "2021"
