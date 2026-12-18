@@ -91,10 +91,16 @@ function KvFieldEditor({
 }
 
 export default function FormField({ field, target, onChange }: FormFieldProps) {
+  const boolValue = (): boolean => {
+    const raw = getBool(target, field.key);
+    if (raw == null) return field.defaultValue ?? false;
+    return field.inverted ? !raw : raw;
+  };
+
   const readValue = () => {
     switch (field.type) {
       case "boolean":
-        return String(getBool(target, field.key) ?? false);
+        return String(boolValue());
       case "port":
       case "number":
         return getNum(target, field.key) == null ? "" : String(getNum(target, field.key));
@@ -109,9 +115,11 @@ export default function FormField({ field, target, onChange }: FormFieldProps) {
 
   const handleChange = (v: string) => {
     switch (field.type) {
-      case "boolean":
-        setBool(target, field.key, v === "true" ? true : v === "false" ? false : null);
+      case "boolean": {
+        const checked = v === "true";
+        setBool(target, field.key, field.inverted ? !checked : checked);
         break;
+      }
       case "port":
       case "number":
         setNum(target, field.key, v);
@@ -130,7 +138,7 @@ export default function FormField({ field, target, onChange }: FormFieldProps) {
       <KvFieldEditor field={field} target={target} onChange={onChange} />
     ) : field.type === "boolean" ? (
       <Switch
-        checked={getBool(target, field.key) === true}
+        checked={boolValue()}
         onChange={(c) => handleChange(c ? "true" : "false")}
       />
     ) : field.type === "select" ? (

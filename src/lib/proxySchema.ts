@@ -19,6 +19,10 @@ export interface FieldDef {
   required?: boolean;
   options?: string[];
   placeholder?: string;
+  /** 布尔字段未写入配置时，开关呈现的语义值（默认 false）。 */
+  defaultValue?: boolean;
+  /** 布尔字段的存储值含义与界面语义相反时设为 true，例如 disablePrintColor。 */
+  inverted?: boolean;
 }
 
 export interface ProxyTypeMeta {
@@ -152,8 +156,10 @@ const COMMON_PROXY_FIELDS: FieldDef[] = [
   {
     key: "enabled",
     label: "启用该代理",
+    hint: "关闭后 frpc 会跳过该代理；不设置时默认启用。",
     type: "boolean",
     group: "common",
+    defaultValue: true,
   },
   {
     key: "localIP",
@@ -336,13 +342,28 @@ export const CLIENT_FIELDS: ClientFieldGroup = {
       options: ["trace", "debug", "info", "warn", "error"],
     },
     { key: "log.maxDays", label: "日志保留天数", type: "number", group: "advanced" },
-    { key: "log.disablePrintColor", label: "禁用日志颜色", type: "boolean", group: "advanced" },
+    {
+      key: "log.disablePrintColor",
+      label: "日志彩色输出",
+      hint: "开启后日志以 ANSI 彩色显示，仅对输出到控制台的日志生效。",
+      type: "boolean",
+      group: "advanced",
+      defaultValue: true,
+      inverted: true,
+    },
     { key: "webServer.addr", label: "监控面板地址", hint: "Web UI 监听地址，默认 127.0.0.1。", type: "text", group: "advanced", placeholder: "127.0.0.1" },
     { key: "webServer.port", label: "监控面板端口", hint: "启用 Web UI 时必填。", type: "port", group: "advanced" },
     { key: "webServer.user", label: "监控面板用户名", type: "text", group: "advanced" },
     { key: "webServer.password", label: "监控面板密码", type: "text", group: "advanced" },
     { key: "dnsServer", label: "自定义 DNS 服务器", type: "text", group: "advanced" },
-    { key: "loginFailExit", label: "首次登录失败退出", type: "boolean", group: "advanced" },
+    {
+      key: "loginFailExit",
+      label: "首次登录失败退出",
+      hint: "不设置时默认开启；关闭后首次登录失败会持续重试。",
+      type: "boolean",
+      group: "advanced",
+      defaultValue: true,
+    },
     { key: "start", label: "只启动这些代理", hint: "一行一个代理名，不填则全部启动。", type: "stringArray", group: "advanced" },
     { key: "includes", label: "附加配置目录", hint: "加载其他配置文件目录中的代理。", type: "stringArray", group: "advanced" },
     { key: "udpPacketSize", label: "UDP 最大包长度", type: "number", group: "advanced" },
