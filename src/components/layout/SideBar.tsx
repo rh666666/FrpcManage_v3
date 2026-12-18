@@ -85,7 +85,7 @@ export default function SideBar({
         ))}
       </div>
       <div className="sidebar-footer">
-        <div className="sidebar-version">v3.1.1</div>
+        <div className="sidebar-version">v3.1.2-dev.1</div>
         <button
           type="button"
           className="sidebar-settings"
