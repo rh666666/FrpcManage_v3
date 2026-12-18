@@ -13,7 +13,7 @@ import {
   setStringArray,
 } from "../../lib/toml";
 import type { FieldDef } from "../../lib/proxySchema";
-import { Button, Icon, Switch } from "@components/ui";
+import { Button, Icon, Select, Switch } from "@components/ui";
 
 interface FormFieldProps {
   field: FieldDef;
@@ -134,18 +134,14 @@ export default function FormField({ field, target, onChange }: FormFieldProps) {
         onChange={(c) => handleChange(c ? "true" : "false")}
       />
     ) : field.type === "select" ? (
-      <select
-        className="field-input field-select"
+      <Select
         value={getStr(target, field.key)}
-        onChange={(e) => handleChange((e.target as HTMLSelectElement).value)}
-      >
-        <option value="">（不设置）</option>
-        {(field.options ?? []).map((o) => (
-          <option key={o} value={o}>
-            {o}
-          </option>
-        ))}
-      </select>
+        options={[
+          { value: "", label: "（不设置）" },
+          ...(field.options ?? []).map((o) => ({ value: o, label: o })),
+        ]}
+        onChange={handleChange}
+      />
     ) : field.type === "text" || field.type === "port" || field.type === "number" ? (
       <input
         className="field-input"

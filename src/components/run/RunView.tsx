@@ -1,6 +1,6 @@
 import { useEffect, useState } from "preact/hooks";
 import type { ConfigFileMeta, FrpcInstance } from "../../types";
-import { Button, ConfirmDialog, Modal } from "@components/ui";
+import { Button, ConfirmDialog, Modal, Select } from "@components/ui";
 import { configApi, processApi } from "../../lib/tauri";
 import InstanceTabs from "./InstanceTabs";
 import LogWindow from "./LogWindow";
@@ -165,21 +165,14 @@ export default function RunView({ instances, frpcPath }: RunViewProps) {
           }
         >
           <label className="modal-field-label">配置文件</label>
-          <select
-            className="field-input field-select"
+          <Select
             value={createConfig}
-            onChange={(e) => {
-              const name = (e.target as HTMLSelectElement).value;
+            options={configs.map((c) => ({ value: c.name, label: c.name }))}
+            onChange={(name) => {
               setCreateConfig(name);
               setCreateName(name);
             }}
-          >
-            {configs.map((c) => (
-              <option key={c.name} value={c.name}>
-                {c.name}
-              </option>
-            ))}
-          </select>
+          />
           <label className="modal-field-label">实例名</label>
           <input
             className="field-input modal-input"

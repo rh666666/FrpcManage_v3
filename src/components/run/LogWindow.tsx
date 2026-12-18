@@ -105,14 +105,14 @@ export default function LogWindow({ instance, frpcPath }: LogWindowProps) {
                 title="重启"
                 onClick={() => instance && run(() => processApi.restart(instance.id))}
               >
-                <Icon name="rotate-cw" size={15} />
+                <Icon name="rotate-cw" size={16} />
               </Button>
               <Button
                 variant="ghost"
                 title="停止"
                 onClick={() => instance && run(() => processApi.stop(instance.id))}
               >
-                <Icon name="square" size={15} />
+                <Icon name="square" size={16} />
               </Button>
             </>
           ) : (
@@ -122,7 +122,7 @@ export default function LogWindow({ instance, frpcPath }: LogWindowProps) {
               title={startDisabled ?? "启动"}
               onClick={() => instance && run(() => processApi.start(instance.id))}
             >
-              <Icon name="play" size={15} />
+              <Icon name="play" size={16} />
             </Button>
           )}
         </div>

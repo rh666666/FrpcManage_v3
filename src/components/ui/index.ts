@@ -7,6 +7,9 @@ export type { StatusColor, StatusDotProps } from "./StatusDot";
 export { default as Switch } from "./Switch";
 export type { SwitchProps } from "./Switch";
 
+export { default as Select } from "./Select";
+export type { SelectOption } from "./Select";
+
 export { default as Icon } from "./Icon";
 export type { IconName } from "./Icon";
 

@@ -69,7 +69,7 @@ export default function SideBar({
             </span>
             {item.label}
             {item.id === "run" && hasRunning && (
-              <StatusDot color="ok" className="nav-status" />
+              <StatusDot color="ok" className="nav-status" pulse />
             )}
           </button>
         ))}
@@ -82,7 +82,7 @@ export default function SideBar({
           onClick={() => setDialogOpen(true)}
           title="设置"
         >
-          <Icon name="settings" size={14} />
+          <Icon name="settings" size={16} />
         </button>
       </div>
       {dialogOpen && (

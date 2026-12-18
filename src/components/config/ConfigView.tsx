@@ -116,7 +116,7 @@ export default function ConfigView() {
         <span className="toolbar-spacer drag-region" data-tauri-drag-region />
         {dir && (
           <span className="page-meta-mono" title={dir}>
-            <Icon name="folder" size={12} /> {dir}
+            <Icon name="folder" size={14} /> {dir}
           </span>
         )}
       </header>

@@ -204,7 +204,7 @@ export default function TrayMenu() {
                   <span className="tray-row-name">{inst.name}</span>
                   <span className="tray-row-meta">{STATUS_TEXT[inst.status]}</span>
                   <span className="tray-row-action">
-                    <Icon name={inst.status === "running" ? "square" : "play"} size={12} />
+                    <Icon name={inst.status === "running" ? "square" : "play"} size={14} />
                   </span>
                 </button>
               </li>
@@ -221,20 +221,20 @@ export default function TrayMenu() {
               className="tray-row tray-row-danger"
             >
               <span className="tray-row-icon">
-                <Icon name="square" size={12} />
+                <Icon name="square" size={14} />
               </span>
               <span className="tray-row-label">全部停止</span>
             </button>
           )}
           <button {...rowProps(openIndex, actions[openIndex])} className="tray-row">
             <span className="tray-row-icon">
-              <Icon name="app-window" size={12} />
+              <Icon name="app-window" size={14} />
             </span>
             <span className="tray-row-label">打开主窗口</span>
           </button>
           <button {...rowProps(quitIndex, actions[quitIndex])} className="tray-row">
             <span className="tray-row-icon">
-              <Icon name="power" size={12} />
+              <Icon name="power" size={14} />
             </span>
             <span className="tray-row-label">退出</span>
           </button>

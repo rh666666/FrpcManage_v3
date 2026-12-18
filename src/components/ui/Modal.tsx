@@ -1,5 +1,6 @@
 import type { ComponentChildren } from "preact";
 import { useEffect } from "preact/hooks";
+import Icon from "./Icon";
 
 interface ModalProps {
   title: string;
@@ -20,7 +21,20 @@ export default function Modal({ title, onClose, children, footer }: ModalProps) 
   return (
     <div className="modal-overlay" onClick={onClose}>
       <div className="modal" role="dialog" aria-modal="true" onClick={(e) => e.stopPropagation()}>
-        <div className="modal-title">{title}</div>
+        <div className="modal-header">
+          <div className="modal-title">{title}</div>
+          {onClose && (
+            <button
+              type="button"
+              className="modal-close"
+              title="关闭"
+              aria-label="关闭"
+              onClick={onClose}
+            >
+              <Icon name="close" size={20} />
+            </button>
+          )}
+        </div>
         <div className="modal-body">{children}</div>
         {footer && <div className="modal-footer">{footer}</div>}
       </div>

@@ -35,9 +35,13 @@ export default function FieldSection({
 
   return (
     <div className="field-section">
-      <button type="button" className="field-section-header" onClick={() => setOpen(!open)}>
+      <button
+        type="button"
+        className={`field-section-header${open ? " is-open" : ""}`}
+        onClick={() => setOpen(!open)}
+      >
         <span className="field-section-caret">
-          <Icon name={open ? "chevron-up" : "chevron-down"} />
+          <Icon name="chevron-down" />
         </span>
         <span className="field-section-title">{title}</span>
       </button>

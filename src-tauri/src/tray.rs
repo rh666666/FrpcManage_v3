@@ -1,3 +1,4 @@
+use crate::process::ProcessManager;
 use crate::settings::{read_settings, CloseBehavior};
 use serde::Serialize;
 use std::sync::Mutex;
@@ -10,6 +11,8 @@ use tauri::{
 
 /// 自绘托盘菜单的窗口标签；capabilities 里必须放行同名窗口。
 pub const MENU_WINDOW: &str = "tray-menu";
+/// 主窗口标签；与 tauri.conf.json 中声明的窗口一致。
+const MAIN_WINDOW: &str = "main";
 /// 菜单窗口的页面入口：与主窗口共用同一份前端产物，用 hash 分流。
 const MENU_PAGE: &str = "index.html#tray";
 /// 打开菜单时通知前端重新取数据并测量尺寸的事件名。
@@ -128,13 +131,34 @@ struct OpenPayload {
     max_height: f64,
 }
 
-/// 显示并聚焦主窗口。
-pub fn show_main_window(app: &AppHandle) {
-    if let Some(window) = app.get_webview_window("main") {
-        let _ = window.unminimize();
-        let _ = window.show();
-        let _ = window.set_focus();
-    }
+/// 显示并聚焦主窗口；主窗口已被销毁时按原配置重建。
+///
+/// 隐藏的托盘菜单窗口会让进程在 main 关闭后继续存活，此时 `get_webview_window`
+/// 返回 None，托盘点击和「打开主窗口」都会变成无操作。
+pub fn show_main_window(app: &AppHandle) -> Result<(), String> {
+    let window = match app.get_webview_window(MAIN_WINDOW) {
+        Some(window) => window,
+        None => {
+            let window = WebviewWindowBuilder::new(
+                app,
+                MAIN_WINDOW,
+                WebviewUrl::App("index.html".into()),
+            )
+            .title("FrpcManager")
+            .inner_size(960.0, 640.0)
+            .decorations(false)
+            .shadow(true)
+            .build()
+            .map_err(|e| format!("重建主窗口失败：{e}"))?;
+            attach_close_handler(&window);
+            window
+        }
+    };
+
+    window.unminimize().map_err(|e| e.to_string())?;
+    window.show().map_err(|e| e.to_string())?;
+    window.set_focus().map_err(|e| e.to_string())?;
+    Ok(())
 }
 
 /// 隐藏托盘菜单窗口，并记下关闭时间。
@@ -274,7 +298,9 @@ pub fn register(app: &App) -> Result<(), Box<dyn std::error::Error>> {
                     ..
                 } => {
                     let _ = hide_menu(app);
-                    show_main_window(app);
+                    if let Err(e) = show_main_window(app) {
+                        eprintln!("从托盘打开主窗口失败：{e}");
+                    }
                 }
                 TrayIconEvent::Click {
                     button: MouseButton::Right,
@@ -330,9 +356,9 @@ pub fn hide_tray_menu(app: AppHandle) -> Result<(), String> {
 
 /// 从菜单打开主窗口。
 #[tauri::command]
-pub fn open_main_window(app: AppHandle) {
+pub fn open_main_window(app: AppHandle) -> Result<(), String> {
     let _ = hide_menu(&app);
-    show_main_window(&app);
+    show_main_window(&app)
 }
 
 /// 从菜单退出应用。
@@ -349,11 +375,16 @@ pub fn attach_close_handler(window: &WebviewWindow) {
             let behavior = read_settings(&app)
                 .map(|s| s.close_behavior)
                 .unwrap_or(CloseBehavior::Quit);
+            // 隐藏的托盘菜单窗口会让进程在 main 销毁后继续存活，
+            // 所以两种关闭行为都要先阻止默认销毁，再显式决定去向。
+            api.prevent_close();
             if behavior == CloseBehavior::Tray {
-                api.prevent_close();
                 if let Some(window) = app.get_webview_window("main") {
                     let _ = window.hide();
                 }
+            } else {
+                app.state::<ProcessManager>().kill_all();
+                app.exit(0);
             }
         }
         // 主窗口被激活时收起菜单；菜单失焦本来也会自己收，这里兜底

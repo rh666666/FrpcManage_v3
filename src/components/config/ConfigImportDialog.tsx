@@ -258,7 +258,7 @@ export default function ConfigImportDialog({
       )}
 
       <div className="import-footnote">
-        <Icon name="import" size={12} /> 导入为复制，源文件保留原地
+        <Icon name="import" size={14} /> 导入为复制，源文件保留原地
       </div>
 
       {error && <div className="modal-error">{error}</div>}

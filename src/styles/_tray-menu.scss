@@ -26,7 +26,7 @@ html[data-window="tray"] {
   // 窗口由 Rust 先显示再置位，入场过渡在显示之后播放
   opacity: 0;
   transform: translateY(4px);
-  transition: opacity 0.12s ease, transform 0.12s ease;
+  transition: opacity var(--motion-normal) var(--ease-out), transform var(--motion-normal) var(--ease-out);
 
   &.is-shown {
     opacity: 1;
@@ -125,7 +125,7 @@ html[data-window="tray"] {
   flex-shrink: 0;
   color: var(--text-dim);
   opacity: 0;
-  transition: opacity 0.1s ease;
+  transition: opacity var(--motion-fast) var(--ease-out), transform var(--motion-normal) var(--ease-pop);
 
   .tray-row:hover &,
   .tray-row[data-active="true"] & {

@@ -8,6 +8,12 @@
   --space-3: 12px;
   --space-4: 16px;
   --space-5: 24px;
+
+  // 动效：短促、克制，按系统「减少动态效果」偏好自动关闭
+  --motion-fast: 120ms;
+  --motion-normal: 180ms;
+  --ease-out: cubic-bezier(0.22, 0.61, 0.36, 1);
+  --ease-pop: cubic-bezier(0.34, 1.28, 0.64, 1);
 }
 
 :root,
@@ -17,6 +23,8 @@
   --bg-hover: #2d2e36;
   --bg-inset: #18191e;
   --border: rgba(255, 255, 255, 0.12);
+  --focus-ring: rgba(105, 113, 227, 0.3);
+  --switch-off: #4b4d57;
   --text: #eeeef0;
   --text-dim: #a4a7b0;
   --accent: #6971e3;
@@ -39,6 +47,8 @@
   --bg-hover: #ececf0;
   --bg-inset: #fafafa;
   --border: rgba(0, 0, 0, 0.1);
+  --focus-ring: rgba(91, 95, 214, 0.25);
+  --switch-off: #c4c6cc;
   --text: #1a1b1f;
   --text-dim: #6b7280;
   --accent: #5b5fd6;
@@ -61,6 +71,8 @@
   --bg-hover: #352a52;
   --bg-inset: #18122a;
   --border: rgba(232, 197, 71, 0.14);
+  --focus-ring: rgba(232, 197, 71, 0.3);
+  --switch-off: #574a72;
   --text: #f2ecff;
   --text-dim: #b5a8d4;
   --accent: #e8c547;
@@ -83,6 +95,8 @@
   --bg-hover: #eadcaf;
   --bg-inset: #f8f2dc;
   --border: rgba(92, 72, 212, 0.16);
+  --focus-ring: rgba(92, 72, 212, 0.25);
+  --switch-off: #cbbc94;
   --text: #1e1a2e;
   --text-dim: #7a6b42;
   --accent: #5c48d4;

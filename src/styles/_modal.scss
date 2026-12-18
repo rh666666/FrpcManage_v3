@@ -18,10 +18,36 @@
   background: var(--bg-elevated);
   box-shadow: 0 4px 16px rgba(0, 0, 0, 0.35);
 
+  &-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-2);
+    margin-bottom: var(--space-3);
+  }
+
   &-title {
     font-size: 14px;
     font-weight: 600;
-    margin-bottom: var(--space-3);
+  }
+
+  &-close {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 28px;
+    padding: 0;
+    border: none;
+    border-radius: var(--radius-sm);
+    background: transparent;
+    color: var(--text-dim);
+    cursor: pointer;
+
+    &:hover {
+      background: var(--bg-hover);
+      color: var(--text);
+    }
   }
 
   &-body {
@@ -32,6 +58,7 @@
 
   &-footer {
     display: flex;
+    align-items: center;
     justify-content: flex-end;
     gap: var(--space-2);
     margin-top: var(--space-4);
@@ -82,5 +109,66 @@
 
   .field-input {
     flex: 1;
+  }
+}
+
+.path-input-wrap {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+
+  .field-input {
+    padding-right: 28px;
+  }
+}
+
+.path-clear {
+  position: absolute;
+  top: 50%;
+  right: 6px;
+  transform: translateY(-50%);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--text-dim);
+  cursor: pointer;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--motion-fast) var(--ease-out), color var(--motion-fast) var(--ease-out);
+
+  .path-input-wrap:hover &,
+  .path-input-wrap:focus-within & {
+    opacity: 1;
+    pointer-events: auto;
+  }
+
+  &:hover:not(:disabled) {
+    color: var(--text);
+  }
+
+  &:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+}
+
+// 固定占位：提示出现时不改变按钮位置
+.settings-status {
+  flex: 0 0 auto;
+  min-width: 72px;
+  margin-right: auto;
+  color: var(--ok);
+  font-size: 11px;
+  line-height: 28px;
+  white-space: nowrap;
+
+  &.is-visible {
+    animation: ui-log-in var(--motion-fast) var(--ease-out);
   }
 }

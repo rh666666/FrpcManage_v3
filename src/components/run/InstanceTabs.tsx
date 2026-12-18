@@ -43,7 +43,7 @@ export default function InstanceTabs({
                 className="instance-tab-hit"
                 onClick={() => onSelect(inst.id)}
               >
-                <StatusDot color={statusColor(inst.status)} />
+                <StatusDot color={statusColor(inst.status)} pulse={inst.status === "running"} />
                 <span className="instance-tab-name">{inst.name}</span>
               </button>
               <button

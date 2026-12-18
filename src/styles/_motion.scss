@@ -1,0 +1,114 @@
+// —— 微动效 ——
+// 原则：只强调状态变化，时长短、位移小；图标反馈带一点回弹但不喧宾夺主。
+// 全部时长/曲线取自 _variables.scss，颜色仍由主题变量提供。
+
+@keyframes ui-overlay-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes ui-modal-in {
+  from { opacity: 0; transform: translateY(6px) scale(0.985); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes ui-toast-in {
+  from { opacity: 0; transform: translate(-50%, 8px); }
+  to { opacity: 1; transform: translate(-50%, 0); }
+}
+
+@keyframes ui-section-in {
+  from { opacity: 0; transform: translateY(-3px); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes ui-log-in {
+  from { opacity: 0; transform: translateY(2px); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes ui-status-ring {
+  from { opacity: 0.45; transform: scale(0.7); }
+  to { opacity: 0; transform: scale(1.7); }
+}
+
+@keyframes ui-select-in {
+  from { opacity: 0; transform: translateY(-3px) scale(0.99); }
+  to { opacity: 1; transform: none; }
+}
+
+// 控件本体的轻过渡
+.btn,
+.nav-item,
+.sidebar-settings,
+.config-item-actions button,
+.instance-tab-close,
+.modal-close,
+.window-control-btn,
+.tray-row,
+.type-item,
+.field-input,
+.select-trigger,
+.mode-btn,
+.instance-tab,
+.field-kv-del {
+  transition:
+    background-color var(--motion-fast) var(--ease-out),
+    color var(--motion-fast) var(--ease-out),
+    border-color var(--motion-fast) var(--ease-out),
+    box-shadow var(--motion-fast) var(--ease-out),
+    transform var(--motion-fast) var(--ease-out);
+}
+
+.btn:active:not(:disabled),
+.nav-item:active,
+.sidebar-settings:active,
+.type-item:active,
+.tray-row:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+// 图标的轻反馈
+.btn svg,
+.nav-item-icon svg,
+.sidebar-settings svg,
+.config-item-actions svg,
+.instance-tab-close svg,
+.window-control-btn svg,
+.tray-row svg,
+.field-section-caret svg {
+  transition: transform var(--motion-normal) var(--ease-pop);
+}
+
+.btn:hover:not(:disabled) svg { transform: scale(1.08); }
+.btn:active:not(:disabled) svg { transform: scale(0.9); }
+.nav-item:hover .nav-item-icon svg { transform: translateX(1px) scale(1.06); }
+.nav-item.is-active .nav-item-icon svg { transform: scale(1.04); }
+.sidebar-settings:hover svg { transform: rotate(30deg); }
+.config-item-actions button:hover svg { transform: scale(1.12); }
+.instance-tab-close:hover svg { transform: scale(1.12); }
+.window-control-btn:hover svg { transform: scale(1.08); }
+.tray-row:hover .tray-row-action svg,
+.tray-row[data-active="true"] .tray-row-action svg { transform: scale(1.12); }
+.field-section-header.is-open .field-section-caret svg { transform: rotate(180deg); }
+
+// 出现：遮罩与弹窗、提示、展开区、新日志行
+.modal-overlay { animation: ui-overlay-in var(--motion-fast) var(--ease-out); }
+.modal { animation: ui-modal-in var(--motion-normal) var(--ease-out); }
+.config-toast { animation: ui-toast-in var(--motion-normal) var(--ease-out); }
+.field-section-header + .field-section-body { animation: ui-section-in var(--motion-normal) var(--ease-out); }
+.log-line:last-child { animation: ui-log-in var(--motion-fast) var(--ease-out); }
+
+// 运行态光晕
+.status-dot.is-pulse::after { animation: ui-status-ring 2s var(--ease-out) infinite; }
+
+// 尊重系统减少动态偏好
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

@@ -21,13 +21,14 @@
   }
 
   &:disabled {
-    opacity: 0.4;
+    opacity: 0.45;
     cursor: not-allowed;
   }
 }
 
 .btn-primary {
   background: var(--accent);
+  border-color: transparent;
   color: var(--on-accent, #fff);
 
   &:hover:not(:disabled) {
@@ -47,11 +48,13 @@
 }
 
 .btn-ghost {
+  border-color: var(--border);
   background: transparent;
   color: var(--text-dim);
 
   &:hover:not(:disabled) {
     background: var(--bg-hover);
+    border-color: var(--text-dim);
     color: var(--text);
   }
 }
@@ -65,19 +68,37 @@
   flex-shrink: 0;
 
   &-ok {
-    background: var(--ok);
+    --dot-color: var(--ok);
   }
 
   &-warn {
-    background: var(--warn);
+    --dot-color: var(--warn);
   }
 
   &-err {
-    background: var(--err);
+    --dot-color: var(--err);
   }
 
   &-muted {
-    background: var(--text-dim);
+    --dot-color: var(--text-dim);
+  }
+
+  background: var(--dot-color);
+  transition: background-color var(--motion-fast) var(--ease-out);
+
+  // 运行态的柔和小光圈：不放大面积、不闪烁
+  &.is-pulse {
+    position: relative;
+
+    &::after {
+      content: "";
+      position: absolute;
+      inset: -2px;
+      border-radius: 50%;
+      background: var(--dot-color);
+      opacity: 0;
+      pointer-events: none;
+    }
   }
 }
 
@@ -113,9 +134,13 @@
     width: 36px;
     height: 20px;
     border-radius: 20px;
-    background: var(--text-dim);
-    transition: background 0.15s ease;
+    background: var(--switch-off);
+    transition: background-color var(--motion-normal) var(--ease-out);
     flex-shrink: 0;
+  }
+
+  input:focus-visible + &-track {
+    box-shadow: 0 0 0 2px var(--focus-ring);
   }
 
   &-thumb {
@@ -126,7 +151,8 @@
     height: 16px;
     border-radius: 50%;
     background: #fff;
-    transition: transform 0.15s ease;
+    transition: transform var(--motion-normal) var(--ease-pop), box-shadow var(--motion-fast) var(--ease-out);
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.28);
   }
 
   &-text {

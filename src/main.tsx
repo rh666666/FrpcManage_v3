@@ -10,7 +10,9 @@ if (isTrayMenu) {
 
 function isEditable(el: EventTarget | null): boolean {
   if (!(el instanceof Element)) return false;
-  const node = el.closest("input, textarea, select, [contenteditable='true'], [contenteditable='']");
+  const node = el.closest(
+    "input, textarea, select, [data-combobox='true'], [contenteditable='true'], [contenteditable='']",
+  );
   return node !== null;
 }
 

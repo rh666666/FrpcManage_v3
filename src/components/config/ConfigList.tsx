@@ -28,7 +28,7 @@ export default function ConfigList({
         新建配置
       </Button>
       <Button onClick={onImport} title="从文件或目录批量导入">
-        <Icon name="import" size={12} /> 导入
+        <Icon name="import" size={14} /> 导入
       </Button>
     </div>
   );
