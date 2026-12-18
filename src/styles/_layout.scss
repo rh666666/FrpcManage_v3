@@ -49,6 +49,14 @@
     color: var(--text);
     cursor: default;
 
+    &-mark {
+      display: block;
+      flex-shrink: 0;
+      width: 18px;
+      height: 18px;
+      pointer-events: none;
+    }
+
     &-title {
       min-width: 0;
     }

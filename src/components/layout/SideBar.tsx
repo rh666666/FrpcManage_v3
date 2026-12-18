@@ -52,6 +52,16 @@ export default function SideBar({
   return (
     <nav className="sidebar">
       <div className="sidebar-brand drag-region" data-tauri-drag-region>
+        <img
+          className="sidebar-brand-mark"
+          src="/favicon.svg"
+          width={18}
+          height={18}
+          alt=""
+          aria-hidden="true"
+          draggable={false}
+          data-tauri-drag-region
+        />
         <span className="sidebar-brand-title">FrpcManager</span>
         <span className="sidebar-brand-tag">v3</span>
       </div>
