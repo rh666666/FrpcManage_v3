@@ -18,8 +18,9 @@ Windows 桌面应用：在本地管理多份 [frpc](https://github.com/fatedier/
 **运行监控**
 
 - 按配置创建多个运行实例，各自独立启停、重启
+- 一份配置只创建一个实例、最多一个在运行；重复启动应用只唤出已有主窗口
 - 实时日志（ANSI 着色），可清屏、自动滚动
-- 全部停止；关闭应用时结束仍在运行的子进程
+- 全部停止；关闭应用时结束仍在运行的子进程，应用异常退出也由系统作业对象带走 frpc
 - 实例名册会持久化，下次打开仍可看到上次的实例（进程不会自动续跑）
 
 **外观与设置**
@@ -71,7 +72,7 @@ pnpm build          # tsc + vite build
 pnpm tauri build    # 打 Windows 安装包 / 可执行文件
 ```
 
-没有独立的 lint / 测试脚本。Rust 由 Tauri CLI 编译，不要改 `src-tauri` 里 lib crate 名称 `frpcmanager_v3_lib`。Rust 侧只有托盘菜单摆位的纯几何单测，在 `src-tauri` 下 `cargo test` 运行。
+没有独立的 lint / 测试脚本。Rust 由 Tauri CLI 编译，不要改 `src-tauri` 里 lib crate 名称 `frpcmanager_v3_lib`。Rust 侧有托盘菜单摆位的纯几何单测、配置防重与进程作业测试，在 `src-tauri` 下 `cargo test` 运行。
 
 ### 结构
 

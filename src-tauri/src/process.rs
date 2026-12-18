@@ -13,7 +13,17 @@ use std::time::{Duration, SystemTime, UNIX_EPOCH};
 use tauri::{AppHandle, Emitter, Manager, State};
 
 #[cfg(windows)]
+use std::os::windows::io::{AsRawHandle, FromRawHandle, OwnedHandle, RawHandle};
+#[cfg(windows)]
 use std::os::windows::process::CommandExt;
+#[cfg(windows)]
+use windows_sys::Win32::Foundation::HANDLE;
+#[cfg(windows)]
+use windows_sys::Win32::System::JobObjects::{
+    AssignProcessToJobObject, CreateJobObjectW, JobObjectExtendedLimitInformation,
+    SetInformationJobObject, JOBOBJECT_EXTENDED_LIMIT_INFORMATION,
+    JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE,
+};
 
 /// Windows 启动约束：不弹出控制台窗口。
 #[cfg(windows)]
@@ -25,6 +35,63 @@ const EVENT_CHANGED: &str = "instance-changed";
 const EVENT_LOG: &str = "instance-log";
 
 static ID_SEQ: AtomicU64 = AtomicU64::new(0);
+
+/// 进程作业：应用进程退出（包括崩溃后被系统回收）时，由系统结束作业里的全部 frpc。
+#[cfg(windows)]
+struct JobObject(OwnedHandle);
+
+#[cfg(windows)]
+impl JobObject {
+    fn new() -> Result<Self, String> {
+        // SAFETY: 传空属性与空名称，创建未命名作业；返回的句柄交给 OwnedHandle 管理。
+        let raw = unsafe { CreateJobObjectW(std::ptr::null(), std::ptr::null()) };
+        if raw.is_null() {
+            return Err(format!(
+                "创建进程作业失败：{}",
+                std::io::Error::last_os_error()
+            ));
+        }
+        // SAFETY: raw 是上面刚创建且尚未被接管的有效句柄。
+        let handle = unsafe { OwnedHandle::from_raw_handle(raw as RawHandle) };
+
+        // SAFETY: 全零的 JOBOBJECT_EXTENDED_LIMIT_INFORMATION 是合法初始值，下面只改 LimitFlags。
+        let mut info: JOBOBJECT_EXTENDED_LIMIT_INFORMATION = unsafe { std::mem::zeroed() };
+        info.BasicLimitInformation.LimitFlags = JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE;
+        // SAFETY: handle 有效，info 的类型和长度与 info class 匹配。
+        let ok = unsafe {
+            SetInformationJobObject(
+                handle.as_raw_handle() as HANDLE,
+                JobObjectExtendedLimitInformation,
+                &info as *const _ as *const std::ffi::c_void,
+                std::mem::size_of::<JOBOBJECT_EXTENDED_LIMIT_INFORMATION>() as u32,
+            )
+        };
+        if ok == 0 {
+            return Err(format!(
+                "设置进程作业失败：{}",
+                std::io::Error::last_os_error()
+            ));
+        }
+        Ok(Self(handle))
+    }
+
+    fn assign(&self, child: &Child) -> Result<(), String> {
+        // SAFETY: 作业句柄与子进程句柄在调用期间都有效。
+        let ok = unsafe {
+            AssignProcessToJobObject(
+                self.0.as_raw_handle() as HANDLE,
+                child.as_raw_handle() as HANDLE,
+            )
+        };
+        if ok == 0 {
+            return Err(format!(
+                "将 frpc 加入进程作业失败：{}",
+                std::io::Error::last_os_error()
+            ));
+        }
+        Ok(())
+    }
+}
 
 /// 运行实例对外快照。pid / startedAt 为空时不序列化。
 #[derive(Clone, Serialize)]
@@ -126,11 +193,34 @@ impl Inner {
             })
             .collect()
     }
+
+    /// 已占用该配置的实例。配置名在 Windows 上按大小写不敏感比较。
+    fn instance_for_config(&self, config_name: &str) -> Option<&ManagedInstance> {
+        self.order
+            .iter()
+            .filter_map(|id| self.by_id.get(id))
+            .find(|inst| same_config(&inst.config_name, config_name))
+    }
+
+    /// 正在运行同一配置的其它实例（排除 `id` 自己）。
+    fn running_conflict(&self, id: &str, config_name: &str) -> Option<&ManagedInstance> {
+        self.order
+            .iter()
+            .filter_map(|other_id| self.by_id.get(other_id))
+            .find(|other| {
+                other.id != id
+                    && other.child.is_some()
+                    && same_config(&other.config_name, config_name)
+            })
+    }
 }
 
 /// 实例运行时状态：花名册 + 子进程 + 日志环。日志与 PID 不落盘。
 pub struct ProcessManager {
     inner: Mutex<Inner>,
+    /// 所有 frpc 都加入同一个作业；作业句柄关闭时系统会一并结束它们。
+    #[cfg(windows)]
+    job: Result<JobObject, String>,
 }
 
 fn now_ms() -> u64 {
@@ -143,6 +233,18 @@ fn now_ms() -> u64 {
 fn new_id() -> String {
     let seq = ID_SEQ.fetch_add(1, Ordering::Relaxed);
     format!("{}-{seq}", now_ms())
+}
+
+/// 配置名是否指向同一份配置。Windows 文件系统默认不区分大小写。
+fn same_config(a: &str, b: &str) -> bool {
+    #[cfg(windows)]
+    {
+        a.to_lowercase() == b.to_lowercase()
+    }
+    #[cfg(not(windows))]
+    {
+        a == b
+    }
 }
 
 fn roster_path(app: &AppHandle) -> Result<PathBuf, String> {
@@ -175,6 +277,12 @@ fn spawn_frpc(frpc_path: &PathBuf, config_path: &PathBuf) -> Result<Child, Strin
         cmd.creation_flags(CREATE_NO_WINDOW);
     }
     cmd.spawn().map_err(|e| format!("启动 frpc 失败：{e}"))
+}
+
+/// 丢弃一个刚启动但未通过状态检查的子进程。
+fn discard_child(child: &mut Child) {
+    let _ = child.kill();
+    let _ = child.wait();
 }
 
 fn spawn_pipe_reader(app: AppHandle, id: String, pipe: impl Read + Send + 'static) {
@@ -261,6 +369,8 @@ impl ProcessManager {
                 order: Vec::new(),
                 by_id: HashMap::new(),
             }),
+            #[cfg(windows)]
+            job: JobObject::new(),
         }
     }
 
@@ -332,6 +442,9 @@ impl ProcessManager {
             }
         };
         let mut inner = self.lock()?;
+        if let Some(existing) = inner.instance_for_config(&config_name) {
+            return Err(format!("该配置已有实例「{}」", existing.name));
+        }
         let mut id = new_id();
         while inner.by_id.contains_key(&id) {
             id = new_id();
@@ -385,6 +498,9 @@ impl ProcessManager {
             if inst.child.is_some() {
                 return Err("实例已在运行".to_string());
             }
+            if let Some(other) = inner.running_conflict(id, &inst.config_name) {
+                return Err(format!("该配置已有运行中的实例「{}」", other.name));
+            }
             inst.config_name.clone()
         };
 
@@ -405,6 +521,19 @@ impl ProcessManager {
         }
 
         let mut child = spawn_frpc(&frpc_path, &config_path)?;
+
+        #[cfg(windows)]
+        {
+            let job = self
+                .job
+                .as_ref()
+                .map_err(|e| format!("进程作业初始化失败，无法启动 frpc：{e}"))?;
+            if let Err(e) = job.assign(&child) {
+                discard_child(&mut child);
+                return Err(e);
+            }
+        }
+
         let stdout = child.stdout.take();
         let stderr = child.stderr.take();
         let pid = child.id();
@@ -413,21 +542,25 @@ impl ProcessManager {
             let mut inner = match self.lock() {
                 Ok(g) => g,
                 Err(e) => {
-                    let _ = child.kill();
-                    let _ = child.wait();
+                    discard_child(&mut child);
                     return Err(e);
                 }
             };
             let Some(inst) = inner.by_id.get_mut(id) else {
-                let _ = child.kill();
-                let _ = child.wait();
+                discard_child(&mut child);
                 return Err("实例不存在".to_string());
             };
             if inst.child.is_some() {
-                let _ = child.kill();
-                let _ = child.wait();
+                discard_child(&mut child);
                 return Err("实例已在运行".to_string());
             }
+            let config_name = inst.config_name.clone();
+            if let Some(other) = inner.running_conflict(id, &config_name) {
+                let other = other.name.clone();
+                discard_child(&mut child);
+                return Err(format!("该配置已有运行中的实例「{other}」"));
+            }
+            let inst = inner.by_id.get_mut(id).expect("实例已在上方确认存在");
             inst.child = Some(child);
             inst.status = InstanceStatus::Running;
             inst.pid = Some(pid);
@@ -634,4 +767,124 @@ pub fn get_instance_logs(
 #[tauri::command]
 pub fn clear_instance_logs(manager: State<ProcessManager>, id: String) -> Result<(), String> {
     manager.clear_logs(&id)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn instance(id: &str, name: &str, config_name: &str, running: bool) -> ManagedInstance {
+        let child = if running {
+            Some(
+                Command::new("cmd")
+                    .args(["/C", "exit", "0"])
+                    .stdin(Stdio::null())
+                    .stdout(Stdio::null())
+                    .stderr(Stdio::null())
+                    .spawn()
+                    .expect("启动测试子进程失败"),
+            )
+        } else {
+            None
+        };
+        ManagedInstance {
+            id: id.to_string(),
+            name: name.to_string(),
+            config_name: config_name.to_string(),
+            status: if running {
+                InstanceStatus::Running
+            } else {
+                InstanceStatus::Stopped
+            },
+            pid: child.as_ref().map(Child::id),
+            started_at: None,
+            child,
+            logs: VecDeque::new(),
+        }
+    }
+
+    fn cleanup(inner: &mut Inner) {
+        for inst in inner.by_id.values_mut() {
+            if let Some(mut child) = inst.child.take() {
+                let _ = child.kill();
+                let _ = child.wait();
+            }
+        }
+    }
+
+    #[test]
+    fn config_names_follow_platform_case_rules() {
+        assert!(same_config("demo", "demo"));
+        assert!(!same_config("demo", "demo2"));
+        assert_eq!(same_config("Demo", "demo"), cfg!(windows));
+    }
+
+    #[test]
+    fn running_conflict_only_finds_other_running_instance_with_same_config() {
+        let mut inner = Inner {
+            order: vec!["a".into(), "b".into(), "c".into(), "d".into()],
+            by_id: HashMap::new(),
+        };
+        inner
+            .by_id
+            .insert("a".into(), instance("a", "甲", "demo", true));
+        inner
+            .by_id
+            .insert("b".into(), instance("b", "乙", "demo", false));
+        inner
+            .by_id
+            .insert("c".into(), instance("c", "丙", "other", true));
+        inner
+            .by_id
+            .insert("d".into(), instance("d", "丁", "demo", false));
+
+        assert!(inner.running_conflict("a", "demo").is_none());
+        assert_eq!(
+            inner.running_conflict("b", "demo").map(|i| i.name.as_str()),
+            Some("甲")
+        );
+        assert_eq!(
+            inner
+                .running_conflict("b", "other")
+                .map(|i| i.name.as_str()),
+            Some("丙")
+        );
+        assert!(inner.running_conflict("b", "unused").is_none());
+        assert_eq!(
+            inner.instance_for_config("demo").map(|i| i.name.as_str()),
+            Some("甲")
+        );
+
+        cleanup(&mut inner);
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn dropping_job_terminates_assigned_child() {
+        use std::time::Instant;
+
+        let job = JobObject::new().expect("创建进程作业失败");
+        let mut child = Command::new("ping")
+            .args(["-n", "30", "127.0.0.1"])
+            .stdin(Stdio::null())
+            .stdout(Stdio::null())
+            .stderr(Stdio::null())
+            .spawn()
+            .expect("启动 ping 失败");
+        job.assign(&child).expect("加入进程作业失败");
+        drop(job);
+
+        let deadline = Instant::now() + Duration::from_secs(5);
+        loop {
+            match child.try_wait().expect("查询子进程状态失败") {
+                Some(_) => break,
+                None if Instant::now() < deadline => thread::sleep(Duration::from_millis(20)),
+                None => {
+                    let _ = child.kill();
+                    let _ = child.wait();
+                    panic!("作业句柄关闭后子进程仍在运行");
+                }
+            }
+        }
+    }
 }

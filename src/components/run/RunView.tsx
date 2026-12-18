@@ -27,6 +27,15 @@ export default function RunView({ instances, frpcPath }: RunViewProps) {
   const active = instances.find((i) => i.id === activeId) ?? null;
   const runningCount = instances.filter((i) => i.status === "running").length;
   const hasConfigs = configs.length > 0;
+  // 一份配置只对应一个实例；已在实例列表中的配置不再出现在新增选项里。
+  const usedConfigs = new Set(instances.map((i) => i.configName.toLowerCase()));
+  const availableConfigs = configs.filter((c) => !usedConfigs.has(c.name.toLowerCase()));
+  const createDisabled = availableConfigs.length === 0;
+  const createTitle = !hasConfigs
+    ? "请先创建配置"
+    : createDisabled
+      ? "所有配置都已创建实例"
+      : undefined;
   const createNameTrimmed = createName.trim();
 
   const flash = (msg: string) => {
@@ -60,8 +69,12 @@ export default function RunView({ instances, frpcPath }: RunViewProps) {
     try {
       const list = await configApi.list();
       setConfigs(list);
-      const first = list[0]?.name;
-      if (!first) return;
+      const used = new Set(instances.map((i) => i.configName.toLowerCase()));
+      const first = list.find((c) => !used.has(c.name.toLowerCase()))?.name;
+      if (!first) {
+        flash(list.length === 0 ? "请先创建配置" : "所有配置都已创建实例");
+        return;
+      }
       setCreateConfig(first);
       setCreateName(first);
       setCreateOpen(true);
@@ -129,8 +142,8 @@ export default function RunView({ instances, frpcPath }: RunViewProps) {
           <>
             <Button
               variant="primary"
-              disabled={!hasConfigs}
-              title={hasConfigs ? undefined : "请先创建配置"}
+              disabled={createDisabled}
+              title={createTitle}
               onClick={openCreate}
             >
               新增实例
@@ -167,7 +180,7 @@ export default function RunView({ instances, frpcPath }: RunViewProps) {
           <label className="modal-field-label">配置文件</label>
           <Select
             value={createConfig}
-            options={configs.map((c) => ({ value: c.name, label: c.name }))}
+            options={availableConfigs.map((c) => ({ value: c.name, label: c.name }))}
             onChange={(name) => {
               setCreateConfig(name);
               setCreateName(name);

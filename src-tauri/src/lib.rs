@@ -9,6 +9,11 @@ use tauri::Manager;
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
+        // 必须是第一个插件：否则第二个应用实例可能在拦截前就执行了其它插件的初始化。
+        .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
+            // 重复启动不再创建新窗口，只唤出已经在运行的主窗口。
+            let _ = tray::show_main_window(app);
+        }))
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_dialog::init())
         .manage(process::ProcessManager::new())
