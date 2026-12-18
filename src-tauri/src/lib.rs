@@ -8,7 +8,7 @@ use tauri::Manager;
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
-    let app = tauri::Builder::default()
+    tauri::Builder::default()
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_dialog::init())
         .manage(process::ProcessManager::new())
@@ -53,14 +53,10 @@ pub fn run() {
             tray::quit_app,
         ])
         .build(tauri::generate_context!())
-        .expect("error while running tauri application");
-
-    // run() 会吞掉退出码；Windows 上正常关闭还可能返回 -1。
-    // 用 run_return 取回退出码，并把负值规范为成功退出。
-    let exit_code = app.run_return(|app, event| {
-        if let tauri::RunEvent::ExitRequested { .. } = event {
-            app.state::<process::ProcessManager>().kill_all();
-        }
-    });
-    std::process::exit(if exit_code < 0 { 0 } else { exit_code });
+        .expect("error while running tauri application")
+        .run(|app, event| {
+            if let tauri::RunEvent::ExitRequested { .. } = event {
+                app.state::<process::ProcessManager>().kill_all();
+            }
+        });
 }
